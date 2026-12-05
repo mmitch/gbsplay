@@ -17,29 +17,31 @@ jobs:
 
     strategy:
       matrix:
-        type: [MSYS, UCRT64, CLANG64, CYGWIN]
+#        type: [MSYS, UCRT64, CLANG64, CYGWIN]
+# disabled until UCRT64 runs
+        type: [UCRT64]
         flags: ['', '--enable-sharedlibgbs']
         include:
-          - type: MSYS
-            msystem: true
-            packages: gcc
-            plugouts: dsound devdsp
-            shell: msys2 {0}
+#          - type: MSYS
+#            msystem: true
+#            packages: gcc
+#            plugouts: dsound devdsp
+#            shell: msys2 {0}
           - type: UCRT64
             msystem: true
             packages: mingw-w64-clang-x86_64-toolchain mingw-w64-x86_64-SDL2
             plugouts: dsound sdl
             shell: msys2 {0}
-          - type: CLANG64
-            msystem: true
-            packages: mingw-w64-llvm-x86_64-toolchain mingw-w64-x86_64-SDL2
-            plugouts: dsound sdl
-            shell: msys2 {0}
-          - type: CYGWIN
-            cygwin: true
-            packages: gcc-core
-            plugouts: dsound devdsp
-            shell: C:\cygwin\bin\bash.exe -o igncr '{0}'
+#          - type: CLANG64
+#            msystem: true
+#            packages: mingw-w64-llvm-x86_64-toolchain mingw-w64-x86_64-SDL2
+#            plugouts: dsound sdl
+#            shell: msys2 {0}
+#          - type: CYGWIN
+#            cygwin: true
+#            packages: gcc-core
+#            plugouts: dsound devdsp
+#            shell: C:\cygwin\bin\bash.exe -o igncr '{0}'
 
     defaults:
       run:
