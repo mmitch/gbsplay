@@ -27,12 +27,12 @@ jobs:
             shell: msys2 {0}
           - type: UCRT64
             msystem: true
-            packages: mingw-w64-x86_64-toolchain mingw-w64-x86_64-SDL2
+            packages: mingw-w64-clang-x86_64-toolchain mingw-w64-x86_64-SDL2
             plugouts: dsound sdl
             shell: msys2 {0}
           - type: CLANG64
             msystem: true
-            packages: mingw-w64-x86_64-toolchain mingw-w64-x86_64-SDL2
+            packages: mingw-w64-llvm-x86_64-toolchain mingw-w64-x86_64-SDL2
             plugouts: dsound sdl
             shell: msys2 {0}
           - type: CYGWIN
