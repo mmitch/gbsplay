@@ -17,7 +17,7 @@ jobs:
 
     strategy:
       matrix:
-        type: [MSYS, MINGW64, MINGW32, CYGWIN]
+        type: [MSYS, UCRT64, CLANG64, CYGWIN]
         flags: ['', '--enable-sharedlibgbs']
         include:
           - type: MSYS
@@ -25,14 +25,14 @@ jobs:
             packages: gcc
             plugouts: dsound devdsp
             shell: msys2 {0}
-          - type: MINGW64
+          - type: UCRT64
             msystem: true
             packages: mingw-w64-x86_64-toolchain mingw-w64-x86_64-SDL2
             plugouts: dsound sdl
             shell: msys2 {0}
-          - type: MINGW32
+          - type: CLANG64
             msystem: true
-            packages: mingw-w64-i686-toolchain mingw-w64-i686-SDL2
+            packages: mingw-w64-x86_64-toolchain mingw-w64-x86_64-SDL2
             plugouts: dsound sdl
             shell: msys2 {0}
           - type: CYGWIN
