@@ -90,8 +90,8 @@ get_version_from_history()
 {
     local date dash version
     while read -r date dash version _; do
-	if [ "$dash" = - ] \
-	       &&[[ $date =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2} ]] \
+	if [[ $dash = - ]] \
+	       && [[ $date =~ ^[0-9]{4}/[0-9]{2}/[0-9]{2} ]] \
 	       && [[ $version =~ [0-9]+.[0-9]+.[0-9]+ ]]; then
 	    # fix linebreaks on MSYS and MINGW builds - yuck!
 	    version=$(echo "${version}" | tr -d $'\r')
@@ -142,7 +142,7 @@ find_lib()
     cat > "$INFILE"
 
     eval "val=\"\${lib${libname}_path-}\""
-    if [ ! -z "$val" ]; then
+    if [[ ! -z $val ]]; then
         return 0
     else
         for dir in "" $libdirs; do
@@ -169,7 +169,7 @@ remove_dupes()
         for j in $newflags; do
             test "$i" = "$j" && dupe=1
         done
-        if [ $dupe -eq 0 ]; then
+        if [[ $dupe -eq 0 ]]; then
             newflags="$(test -z "$newflags" || printf "%s " "$newflags")$i"
         fi
     done
@@ -181,18 +181,18 @@ append_nodupe()
     local varname="$1"
     local dupe=0
 
-    while [ -n "${2-}" ]; do
+    while [[ -n ${2-} ]]; do
         eval "flags=\"\$$varname\""
         local append="$2"
 
-        if [ -n "$flags" ]; then
+        if [[ -n "$flags" ]]; then
             for i in $flags; do
                 test "$i" = "$append" && dupe=1
             done
         fi
 
-        if [ $dupe -eq 0 ]; then
-            if [ -z "$flags" ]; then
+        if [[ $dupe -eq 0 ]]; then
+            if [[ -z $flags ]]; then
                 eval "${varname}=\"$append\""
             else
                 eval "${varname}=\"$flags $append\""
@@ -231,7 +231,7 @@ check_libs()
         find_lib "$extralib" "$extralibdirs" < "$INFILE"
         test $? -ne 0 && return 1
         eval "val=\"\$lib${libname}_path\""
-        if [ "$val" != " " ]; then
+        if [[ $val != " " ]]; then
             append_nodupe extraflags "-L$val"
         fi
     done
@@ -239,13 +239,13 @@ check_libs()
     local minerrs=$($BUILDCC -o "$OUTFILE" "$INFILE" $cflags $extraflags 2>&1 | wc -l)
     for extralib in $extralibs; do
         local errs=$($BUILDCC -o "$OUTFILE" "$INFILE" $cflags "-l$extralib" $extraflags 2>&1 | wc -l)
-        if [ "$errs" -lt "$minerrs" ]; then
+        if [[ $errs -lt $minerrs ]]; then
             minerrs=$errs
             append_nodupe extraflags "-l$extralib"
         fi
     done
 
-    if [ "$minerrs" -ne 0 ]; then
+    if [[ $minerrs -ne 0 ]]; then
 	echo "...but it still won't compile cleanly"
         # log the default result to config.err
         (
@@ -304,7 +304,7 @@ need_include() {
 have_x() {
     local localvar="have_$(echo $1 | tr A-Z a-z)"
     eval "result=\$$localvar"
-    if [ "$result" = "yes" ]; then
+    if [[ $result = yes ]]; then
         echo "#define HAVE_$1 1"
     else
         echo "/* #undef HAVE_$1 */"
@@ -314,7 +314,7 @@ have_x() {
 plugout_x() {
     local localvar="use_$(echo $1 | tr A-Z a-z)"
     eval "result=\$$localvar"
-    if [ "$result" = "yes" ]; then
+    if [[ $result = yes ]]; then
         echo "#define PLUGOUT_$1 1"
     else
         echo "/* #undef PLUGOUT_$1 */"
@@ -324,7 +324,7 @@ plugout_x() {
 use_x() {
     local localvar="use_$(echo $1 | tr A-Z a-z)"
     eval "result=\$$localvar"
-    if [ "$result" = "yes" ]; then
+    if [[ $result = yes ]]; then
         echo "#define USE_$1 1"
     else
         echo "/* #undef USE_$1 */"
@@ -336,7 +336,7 @@ use_x() {
 setdefault()
 {
     eval "value=\$$1"
-    if [ -z "$value" ]; then
+    if [[ -z $value ]]; then
         eval "$1=$2"
     fi
 }
@@ -345,14 +345,14 @@ setdefault()
 isknown()
 {
     for i in $OPTS; do
-        if [ "$i" = "$1" ]; then
+        if [[ $i = "$1" ]]; then
             return 0
         fi
     done
 
-    if [ "${1#use_}" != "$1" ]; then
+    if [[ ${1#use_} != "$1" ]]; then
         echo "unknown feature '${1#use_}'"
-    elif [ "${1#build_}" != "$1" ]; then
+    elif [[ ${1#build_} != "$1" ]]; then
         echo "unknown module '${1#build_}'"
     else
         echo "unknown option '$2'"
@@ -368,10 +368,10 @@ printoptional()
     printf "%s %s:" "${3-optional}" "$1"
     for i in $OPTS; do
         eval "val=\$$i"
-        if [ "${i#${2}_}" != "$i" ]; then
-            if [ "$val" = "yes" ]; then
+        if [[ ${i#${2}_} != "$i" ]]; then
+            if [[ $val = yes ]]; then
                 printf " +%s" "${i#${2}_}"
-            elif [ "$val" = "no" ]; then
+            elif [[ $val = no ]]; then
                 printf " -%s" "${i#${2}_}"
             fi
         fi
@@ -390,7 +390,7 @@ remember_use()
 recheck_use()
 {
     eval "val=\$use_$1"
-    if [ "$remembered" = 'yes' ] && [ "$val" != 'yes' ]; then
+    if [[ $remembered = yes ]] && [[ $val != yes ]]; then
         die "error: --enable-$1 was requested but is not available"
     fi
 }
@@ -505,11 +505,11 @@ exec 2> $ERRORLOG
 ## find a path for tmp directory
 
 TMPPATH="/tmp"
-if [ "$TMPDIR" ]; then
+if [[ $TMPDIR ]]; then
     TMPPATH="$TMPDIR"
 fi
 
-if [ ! -d "$TMPPATH" ]; then
+if [[ ! -d $TMPPATH ]]; then
     TMPPATH="."
 fi
 
@@ -524,7 +524,7 @@ else
     mkdir "$TEMPDIR"
     RESULT=$?
 fi
-if [ $RESULT -ne 0 ]; then
+if [[ $RESULT -ne 0 ]]; then
     echo "can't create temporary directory at <$TMPPATH>!"
     exit 1;
 fi
@@ -620,7 +620,7 @@ for OPT in $OPTS; do
 done
 
 ## load user config
-if [ -f config.conf ]; then
+if [[ -f config.conf ]]; then
     printf "loading config.conf... "
     while read -r line; do
         parseoption "$line"
@@ -634,18 +634,18 @@ for flag in ${CONFIGURE_FLAGS}; do
 done
 
 ## commandline flags
-while [ "${1-}" ]; do
+while [[ ${1-} ]]; do
     parseoption "$1"
     shift
 done
 
 case "$BUILDOS" in
     Linux)
-        if {    [ "$BUILDARCH" = "i386"   ]  \
-             || [ "$BUILDARCH" = "i486"   ]  \
-             || [ "$BUILDARCH" = "i586"   ]  \
-             || [ "$BUILDARCH" = "i686"   ]  \
-             || [ "$BUILDARCH" = "x86_64" ]; \
+        if {    [[ $BUILDARCH = i386   ]]  \
+             || [[ $BUILDARCH = i486   ]]  \
+             || [[ $BUILDARCH = i586   ]]  \
+             || [[ $BUILDARCH = i686   ]]  \
+             || [[ $BUILDARCH = x86_64 ]]; \
            }; then
             setdefault build_test yes
         else
@@ -682,19 +682,19 @@ esac
 setdefault build_xgbsplay no
 setdefault build_contrib yes
 ## disable test when cross-compiling
-if [ -n "$buildalias" ] && [ "$buildalias" != "$hostalias" ]; then
+if [[ -n $buildalias ]] && [[ $buildalias != "$hostalias" ]]; then
     build_test=no
 fi
 
 ## determine version that is built
 
-if [ -f .git/HEAD ]; then
+if [[ -f .git/HEAD ]]; then
     # from git if the build happens in a repository
     if ! VERSION=$(git describe --tags); then
 	# no tags available (we might be in a GitHub CI build), so cobble something together
 	if ! gitversion=$(git describe --tags --always); then
 	    # we might be in a GitHub CI build where no git command is available (eg. the FreeBSD build VM)
-	    if [ "$GITHUB_SHA" ]; then
+	    if [[ $GITHUB_SHA ]]; then
 		gitversion="${GITHUB_SHA::7}"
 	    else
 		gitversion="unknown"
@@ -702,7 +702,7 @@ if [ -f .git/HEAD ]; then
 	fi
 	VERSION="$(get_version_from_history)-git-${gitversion}"
     fi
-elif [ "$VERSION" = unknown ]; then
+elif [[ $VERSION = unknown ]]; then
     # get a rough version number based on HISTORY file
     VERSION="$(get_version_from_history)"
 fi
@@ -721,11 +721,11 @@ int main(int argc, char **argv) {
 EOF
 $BUILDCC -o "$OUTFILE" "$INFILE" $CFLAGS $LDFLAGS
 RESULT=$?
-if [ $RESULT -eq 0 ]; then
-    if [ "$buildalias" ] && [ "$buildalias" != "$hostalias" ]; then
+if [[ $RESULT -eq 0 ]]; then
+    if [[ $buildalias ]] && [[ $buildalias != "$hostalias" ]]; then
         echo "cross-compiling, skipping execute check"
     else
-        if [ -s "$OUTFILE" ]; then
+        if [[ -s $OUTFILE ]]; then
             if "$OUTFILE"; then
                 echo "ok"
             else
@@ -752,7 +752,7 @@ int main(int argc, char **argv)
 #endif
 }
 EOF
-if [ "$windows_build" = yes ]; then
+if [[ $windows_build = yes ]]; then
   # stack-protector has some bugs on Windows
   setdefault use_hardening no
   # don't look for audio libs that are unavailable on Windows
@@ -795,12 +795,12 @@ fi
 
 need_include inttypes.h
 
-if [ "$use_zlib" != no ]; then
+if [[ $use_zlib != no ]]; then
     remember_use zlib
     check_include zlib.h
     retval1=$?
     retval2=1
-    if [ $retval1 -eq 0 ]; then
+    if [[ $retval1 -eq 0 ]]; then
         check_libs "z" <<EOF
 #include <zlib.h>
 int main(int argc, char** argv) {
@@ -812,20 +812,20 @@ EOF
         retval2=$?
     fi
     use_zlib=no
-    if [ "$retval1" -eq 0 ] && [ "$retval2" -eq 0 ]; then
+    if [[ $retval1 -eq 0 ]] && [[ $retval2 -eq 0 ]]; then
         use_zlib="$have_zlib_h"
         append_nodupe LDFLAGS "-lz"
     fi
     recheck_use zlib
 fi
 
-if [ "$use_devdsp" != no ]; then
+if [[ $use_devdsp != no ]]; then
     remember_use devdsp
     check_include sys/soundcard.h
     use_devdsp="$have_sys_soundcard_h"
     # this check is needed for FreeBSD but it only works when the C11 flags are used
     C11_FLAGS="-D_XOPEN_SOURCE=500 -D_POSIX_C_SOURCE=200809L"
-    if [ "$have_sys_soundcard_h" = yes ]; then
+    if [[ $have_sys_soundcard_h = yes ]]; then
 	if ! cc_check "checking if we need additional flags for sys/soundcard.h" "" "$C11_FLAGS" "no" "yes" <<EOF; then
 #include <sys/soundcard.h>
 int main(int argc, char **argv)
@@ -859,7 +859,7 @@ EOF
     recheck_use devdsp
 fi
 
-if [ "$use_alsa" != no ]; then
+if [[ $use_alsa != no ]]; then
     remember_use alsa
     check_include alsa/asoundlib.h
     use_alsa="$have_alsa_asoundlib_h"
@@ -876,12 +876,12 @@ EOF
     recheck_use alsa
 fi
 
-if [ "$use_dsound" != no ]; then
+if [[ $use_dsound != no ]]; then
     remember_use dsound
     check_include dsound.h /usr/include/w32api "#include <windows.h>"
     retval1=$?
     retval2=1
-    if [ $retval1 -eq 0 ]; then
+    if [[ $retval1 -eq 0 ]]; then
         check_libs dsound <<EOF
 #include <windows.h>
 #include <dsound.h>
@@ -895,13 +895,13 @@ EOF
         retval2=$?
     fi
     use_dsound=no
-    if [ "$retval1" -eq 0 ] && [ "$retval2" -eq 0 ]; then
+    if [[ $retval1 -eq 0 ]] && [[ $retval2 -eq 0 ]]; then
         use_dsound="$have_dsound_h"
     fi
     recheck_use dsound
 fi
 
-if [ "$use_pipewire" != no ]; then
+if [[ $use_pipewire != no ]]; then
     remember_use pipewire
 
     pipewire_version='libpipewire-0.3'
@@ -911,7 +911,7 @@ if [ "$use_pipewire" != no ]; then
 	pipewire_have_pkg_config=no
     fi
 
-    if [ "$pipewire_have_pkg_config" = yes ]; then
+    if [[ $pipewire_have_pkg_config = yes ]]; then
 	pipewire_include_flags="$(pkg-config --cflags-only-I ${pipewire_version})"
 	pipewire_cflags="$(pkg-config --cflags-only-other ${pipewire_version})"
     else
@@ -921,13 +921,13 @@ if [ "$use_pipewire" != no ]; then
     pipewire_include_path="$(sed -e 's/^-I//' -e 's/ -I/ /g' <<<"${pipewire_include_flags}")"
 
     check_include spa/support/plugin.h "$pipewire_include_path"
-    if [ "$have_spa_support_plugin_h" = yes ]; then
+    if [[ $have_spa_support_plugin_h = yes ]]; then
 	append_nodupe CFLAGS "-I${include_spa_support_plugin_h_path}"
 	check_include pipewire/pipewire.h "$pipewire_include_path"
-	if [ "$have_pipewire_pipewire_h" = yes ]; then
+	if [[ $have_pipewire_pipewire_h = yes ]]; then
 	    append_nodupe CFLAGS "-I${include_pipewire_pipewire_h_path} ${pipewire_cflags}"
 
-	    if [ "$pipewire_have_pkg_config" = yes ]; then
+	    if [[ $pipewire_have_pkg_config = yes ]]; then
 		pipewire_ldpath_flags="$(pkg-config --libs-only-L ${pipewire_version})"
 		pipewire_libname_flags="$(pkg-config --libs-only-l ${pipewire_version})"
 		pipewire_ldflags="$(pkg-config --libs-only-other ${pipewire_version})"
@@ -947,7 +947,7 @@ int main(int argc, char **argv) {
     return 0;
 }
 EOF
-            if [ "$?" -eq 0 ]; then
+            if [[ $? -eq 0 ]]; then
 		use_pipewire=yes
             fi
 	fi
@@ -956,27 +956,27 @@ EOF
     recheck_use pipewire
 fi
 
-if [ "$use_pulse" != no ]; then
+if [[ $use_pulse != no ]]; then
     remember_use pulse
     check_include pulse/simple.h
     use_pulse="$have_pulse_simple_h"
     recheck_use pulse
 fi
 
-if [ "$use_nas" != no ]; then
+if [[ $use_nas != no ]]; then
     remember_use nas
     check_include audio/audiolib.h "/usr/X11R6/include"
     retval1=$?
     retval2=1
-    if [ $retval1 -eq 0 ]; then
+    if [[ $retval1 -eq 0 ]]; then
         check_libs audio "X11 Xt m" "/usr/X11R6/lib /usr/X11/lib /usr/lib/X11" <<EOF
 int main(int argc, char **argv) { return 0; }
 EOF
         retval2=$?
     fi
     use_nas=no
-    if [ "$retval1" -eq 0 ] && [ "$retval2" -eq 0 ]; then
-        if [ "$include_audio_audiolib_h_path" != " " ]; then
+    if [[ $retval1 -eq 0 ]] && [[ $retval2 -eq 0 ]]; then
+        if [[ $include_audio_audiolib_h_path != " " ]]; then
             append_nodupe CFLAGS "-I$include_audio_audiolib_h_path"
         fi
         use_nas=yes
@@ -984,7 +984,7 @@ EOF
     recheck_use nas
 fi
 
-if [ "$use_sdl" != no ]; then
+if [[ $use_sdl != no ]]; then
     remember_use sdl
 
     if command -v sdl2-config >/dev/null; then
@@ -996,8 +996,8 @@ if [ "$use_sdl" != no ]; then
     fi
 
     check_include SDL.h "$sdl2_include_path" "#define SDL_MAIN_HANDLED"
-    if [ "$have_SDL_h" = yes ]; then
-        if [ "$include_SDL_h_path" != ' ' ]; then
+    if [[ $have_SDL_h = yes ]]; then
+        if [[ $include_SDL_h_path != ' ' ]]; then
             append_nodupe CFLAGS "-I$include_SDL_h_path"
         fi
         if command -v sdl2-config >/dev/null; then
@@ -1015,7 +1015,7 @@ int main(int argc, char **argv) {
     return 0;
 }
 EOF
-        if [ "$?" -eq 0 ]; then
+        if [[ $? -eq 0 ]]; then
             use_sdl=yes
         fi
     fi
@@ -1024,7 +1024,7 @@ EOF
 fi
 
 # plugout_stdout produces garbage if stdout writes in text mode and converts LF to CRLF
-if [ "$use_stdout" != no ]; then
+if [[ $use_stdout != no ]]; then
     remember_use stdout
     printf "checking if stdout converts line endings:  "
     cc_check "" "" <<EOF
@@ -1035,7 +1035,7 @@ int main(int argc, char **argv) {
 }
 EOF
     bytes_written="$("$TEMPDIR/cc" | wc -c)"
-    if [ "$bytes_written" -eq 1 ]; then
+    if [[ $bytes_written -eq 1 ]]; then
 	echo "no"
     else
 	echo "yes"
@@ -1056,7 +1056,7 @@ EOF
     recheck_use stdout
 fi
 
-if [ "$use_i18n" != no ]; then
+if [[ $use_i18n != no ]]; then
     remember_use i18n
     check_include locale.h
     check_include libintl.h
@@ -1075,12 +1075,12 @@ if [ "$use_i18n" != no ]; then
     test "$have_xgettext" = "yes" && echo "ok"
 
     use_i18n=no
-    if [ "$have_locale_h" = "yes" ] && [ "$have_libintl_h" = "yes" ]; then
-        if [ "$include_locale_h_path" != " " ]; then
+    if [[ $have_locale_h = "yes" ]] && [[ $have_libintl_h = "yes" ]]; then
+        if [[ $include_locale_h_path != " " ]]; then
             append_nodupe CFLAGS "-I$include_locale_h_path"
             EXTRA_I18NFLAGS="$EXTRA_I18NFLAGS -I$include_locale_h_path"
         fi
-        if [ "$include_libintl_h_path" != " " ]; then
+        if [[ $include_libintl_h_path != " " ]]; then
             append_nodupe CFLAGS "-I$include_libintl_h_path"
             EXTRA_I18NFLAGS="$EXTRA_I18NFLAGS -I$include_libintl_h_path"
         fi
@@ -1095,9 +1095,9 @@ int main(int argc, char **argv)
     return 0;
 }
 EOF
-        if [ $? -eq 0 ]; then
+        if [[ $? -eq 0 ]]; then
             use_i18n=yes
-            if [ "$libintl_flags" != "" ]; then
+            if [[ $libintl_flags != "" ]]; then
                 append_nodupe LDFLAGS "$libintl_flags"
             fi
         fi
@@ -1116,7 +1116,7 @@ fi
 
 ## can xgbsplay be built?
 
-if [ "$build_xgbsplay" != "no" ]; then
+if [[ $build_xgbsplay != "no" ]]; then
     ## check for XCB
 
     check_include xcb/xcb.h \
@@ -1124,7 +1124,7 @@ if [ "$build_xgbsplay" != "no" ]; then
     && check_include "cairo/cairo-xcb.h"
     retval1=$?
     retval2=1
-    if [ $retval1 -eq 0 ]; then
+    if [[ $retval1 -eq 0 ]]; then
         check_libs xcb <<EOF
 #include <xcb/xcb.h>
 #include <stdio.h>
@@ -1156,18 +1156,18 @@ EOF
         retval4=$?
 
         # combine returncodes for next if block
-        if [ $retval3 -ne 0 ] || [ $retval4 -ne 0 ]; then
+        if [[ $retval3 -ne 0 ]] || [[ $retval4 -ne 0 ]]; then
             retval2=1
         fi
     fi
-    if [ $retval1 -eq 0 ] && [ $retval2 -eq 0 ]; then
-        if [ "$include_xcb_xcb_h_path" != " " ]; then
+    if [[ $retval1 -eq 0 ]] && [[ $retval2 -eq 0 ]]; then
+        if [[ $include_xcb_xcb_h_path != " " ]]; then
             append_nodupe CFLAGS "-I$include_xcb_xcb_h_path"
         fi
-        if [ "$include_xcb_xcb_icccm_h_path" != " " ]; then
+        if [[ $include_xcb_xcb_icccm_h_path != " " ]]; then
             append_nodupe CFLAGS "-I$include_xcb_xcb_icccm_h_path"
         fi
-        if [ "$include_cairo_cairo_xcb_h_path" != " " ]; then
+        if [[ $include_cairo_cairo_xcb_h_path != " " ]]; then
             append_nodupe CFLAGS "-I$include_cairo_cairo_xcb_h_path"
         fi
         EXTRA_INSTALL="$EXTRA_INSTALL xgbsplay"
@@ -1203,7 +1203,7 @@ if cc_has_flag "-Wswitch-unreachable"; then
     append_nodupe CFLAGS "-Wswitch-unreachable"
 fi
 
-if [ "$use_hardening" != "no" ]; then
+if [[ $use_hardening != "no" ]]; then
     append_nodupe CFLAGS -D_FORTIFY_SOURCE=2
     if cc_has_flag "-Wl,-z,relro"; then
         append_nodupe LDFLAGS "-Wl,-z,relro"
@@ -1285,7 +1285,7 @@ printoptional features use
 
 append_nodupe CFLAGS -Wall -fsigned-char
 
-if [ "$use_debug" = "yes" ]; then
+if [[ $use_debug = "yes" ]]; then
     append_nodupe CFLAGS -g3
 else
     append_nodupe CFLAGS -Os -pipe -fomit-frame-pointer
@@ -1406,7 +1406,7 @@ __EOF__
 
 # show configuration if verbose
 
-if [ "$use_verbosebuild" = yes ]; then
+if [[ $use_verbosebuild = yes ]]; then
     for file in config.mk config.h config.sed libgbs.pc; do
         echo
         echo "content of generated $file:"
