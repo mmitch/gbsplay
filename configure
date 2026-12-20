@@ -4,7 +4,7 @@
 #
 # generate config.mk for gbsplay Makefile
 #
-# 2003-2025 (C) by Christian Garbs <mitch@cgarbs.de>
+# 2003-2026 (C) by Christian Garbs <mitch@cgarbs.de>
 #                  Tobias Diedrich <ranma+gbsplay@tdiedrich.de>
 #
 # Licensed under GNU GPL v1 or, at your option, any later version.
@@ -73,14 +73,14 @@ VERSION=unknown
 exit_trap()
 {
     EXIT_CODE=$?
-    test $EXIT_CODE -ne 0 && tail config.err
+    [[ $EXIT_CODE -ne 0 ]] && tail config.err
     exit $EXIT_CODE
 }
 
 ## die with error
 die()
 {
-    test -n "$1" && echo "$1"
+    [[ $1 ]] && echo "$1"
     rm -rf "$TEMPDIR"
     exit 1
 }
@@ -108,15 +108,15 @@ check_include()
     local include="$1"
     local includedirs="${2-} /usr/local/include /opt/local/include ${EXTRA_INCLUDEDIRS_TO_CHECK}"
     local extraline="${3-}"
-    local includename="$(echo "$include" | sed -e 's@[/\.-]@_@g')"
+    local includename=${include//[\/.-]/_}
     eval "value=\${have_${includename}-}"
-    test -z "$value" || return
+    [[ -z $value ]] || return
 
     local flags=""
     for dir in "" $includedirs; do
         msg="checking for $include"
-        test -z "$dir" || msg="$msg in $dir"
-        test -z "$dir" || flags="-I$dir"
+        [[ -z $dir ]] || msg="$msg in $dir"
+        [[ -z $dir ]] || flags="-I$dir"
         if cc_check "$msg" "have_$includename" "$flags" ok <<EOF; then
 $extraline
 #include <$include>
@@ -136,20 +136,20 @@ find_lib()
 {
     local INFILE="$TEMPDIR/fl.c"
     local lib="$1"
-    local libname="$(echo "$lib" | sed -e 's@[/\.-]@_@g')"
+    local libname=${lib//[\/.-]/_}
     local libdirs="${2-} /usr/local/lib /opt/local/lib ${EXTRA_LIBDIRS_TO_CHECK}"
 
     cat > "$INFILE"
 
     eval "val=\"\${lib${libname}_path-}\""
-    if [[ ! -z $val ]]; then
+    if [[ $val ]]; then
         return 0
     else
         for dir in "" $libdirs; do
             msg="looking for -l$lib"
             flags="-l$lib"
-            test -z "$dir" || msg="$msg in $dir"
-            test -z "$dir" || flags="$flags -L$dir"
+            [[ -z $dir ]] || msg="$msg in $dir"
+            [[ -z $dir ]] || flags="$flags -L$dir"
             if cc_check "$msg" "" "$flags" ok < "$INFILE"; then
                 eval "lib${libname}_path=\"$dir \""
                 return 0
@@ -167,7 +167,7 @@ remove_dupes()
     for i in $flags; do
         local dupe=0
         for j in $newflags; do
-            test "$i" = "$j" && dupe=1
+            [[ $i = "$j" ]] && dupe=1
         done
         if [[ $dupe -eq 0 ]]; then
             newflags="$(test -z "$newflags" || printf "%s " "$newflags")$i"
@@ -181,13 +181,13 @@ append_nodupe()
     local varname="$1"
     local dupe=0
 
-    while [[ -n ${2-} ]]; do
+    while [[ ${2-} ]]; do
         eval "flags=\"\$$varname\""
         local append="$2"
 
-        if [[ -n "$flags" ]]; then
+        if [[ "$flags" ]]; then
             for i in $flags; do
-                test "$i" = "$append" && dupe=1
+                [[ $i = "$append" ]] && dupe=1
             done
         fi
 
@@ -208,7 +208,7 @@ check_libs()
     local INFILE="$TEMPDIR/cl.c"
     local OUTFILE="$TEMPDIR/cl"
     local checklib="$1"
-    local libname="$(echo "$checklib" | sed -e 's@[/\.-]@_@g' -e 's/ //g')"
+    local libname=${checklib//[\/.-]/_}
     local extralibs="${checklib} ${2-}"
     local extralibdirs="${3-}"
     local name="${4-}"
@@ -217,28 +217,30 @@ check_libs()
     local cflags="$CFLAGS $LDFLAGS"
 
     # don't let -pedantic mess with our checks
-    cflags="$(sed -E 's/-pedantic ?//g'<<<"$cflags")"
+    cflags="$(sed -E 's/-pedantic ?//g' <<<"$cflags")"
 
     eval "lib${libname}_flags="
 
     cat > "$INFILE"
 
     cc_check "checking if we need additional libs for $msg" "" "$extraflags" "no" "yes" < "$INFILE"
-    test $? -eq 0 && return 0
+    [[ $? -eq 0 ]] && return 0
 
     for extralib in $extralibs; do
-        local libname="$(echo "$extralib" | sed -e 's@[/\.-]@_@g')"
+        local libname=${extralib//[\/.-]/_}
         find_lib "$extralib" "$extralibdirs" < "$INFILE"
-        test $? -ne 0 && return 1
+        [[ $? -ne 0 ]] && return 1
         eval "val=\"\$lib${libname}_path\""
         if [[ $val != " " ]]; then
             append_nodupe extraflags "-L$val"
         fi
     done
 
-    local minerrs=$($BUILDCC -o "$OUTFILE" "$INFILE" $cflags $extraflags 2>&1 | wc -l)
+    local minerrs
+    minerrs=$($BUILDCC -o "$OUTFILE" "$INFILE" $cflags $extraflags 2>&1 | wc -l)
     for extralib in $extralibs; do
-        local errs=$($BUILDCC -o "$OUTFILE" "$INFILE" $cflags "-l$extralib" $extraflags 2>&1 | wc -l)
+        local errs
+	errs=$($BUILDCC -o "$OUTFILE" "$INFILE" $cflags "-l$extralib" $extraflags 2>&1 | wc -l)
         if [[ $errs -lt $minerrs ]]; then
             minerrs=$errs
             append_nodupe extraflags "-l$extralib"
@@ -271,17 +273,17 @@ cc_check()
     local okmsg="${4-ok}"
     local errmsg="${5-not found}"
 
-    test "$name" && printf "%s:  " "$name"
+    [[ $name ]] && printf "%s:  " "$name"
 
     cat > "$INFILE"
 
     if "$BUILDCC" -o "$OUTFILE" "$INFILE" $flags; then
-        test "$name" && echo "$okmsg"
-        test "$varname" && eval "$varname=yes"
+        [[ $name ]] && echo "$okmsg"
+        [[ $varname ]] && eval "$varname=yes"
         return 0
     else
-        test "$name" && echo "$errmsg"
-        test "$varname" && eval "$varname=no"
+        [[ $name ]] && echo "$errmsg"
+        [[ $varname ]] && eval "$varname=no"
         return 1
     fi
 }
@@ -302,7 +304,8 @@ need_include() {
 
 ## config.h helper
 have_x() {
-    local localvar="have_$(echo $1 | tr A-Z a-z)"
+    local localvar
+    localvar=have_$(tr A-Z a-z <<<"$1")
     eval "result=\$$localvar"
     if [[ $result = yes ]]; then
         echo "#define HAVE_$1 1"
@@ -312,7 +315,8 @@ have_x() {
 }
 
 plugout_x() {
-    local localvar="use_$(echo $1 | tr A-Z a-z)"
+    local localvar
+    localvar=use_$(tr A-Z a-z <<<"$1")
     eval "result=\$$localvar"
     if [[ $result = yes ]]; then
         echo "#define PLUGOUT_$1 1"
@@ -322,7 +326,8 @@ plugout_x() {
 }
 
 use_x() {
-    local localvar="use_$(echo $1 | tr A-Z a-z)"
+    local localvar
+    localvar=use_$(tr A-Z a-z <<<"$1")
     eval "result=\$$localvar"
     if [[ $result = yes ]]; then
         echo "#define USE_$1 1"
@@ -368,11 +373,11 @@ printoptional()
     printf "%s %s:" "${3-optional}" "$1"
     for i in $OPTS; do
         eval "val=\$$i"
-        if [[ ${i#${2}_} != "$i" ]]; then
+        if [[ ${i#"$2"_} != "$i" ]]; then
             if [[ $val = yes ]]; then
-                printf " +%s" "${i#${2}_}"
+                printf " +%s" "${i#"$2"_}"
             elif [[ $val = no ]]; then
-                printf " -%s" "${i#${2}_}"
+                printf " -%s" "${i#"$2"_}"
             fi
         fi
     done
@@ -682,7 +687,7 @@ esac
 setdefault build_xgbsplay no
 setdefault build_contrib yes
 ## disable test when cross-compiling
-if [[ -n $buildalias ]] && [[ $buildalias != "$hostalias" ]]; then
+if [[ $buildalias ]] && [[ $buildalias != "$hostalias" ]]; then
     build_test=no
 fi
 
@@ -918,7 +923,10 @@ if [[ $use_pipewire != no ]]; then
 	pipewire_include_flags='-I/usr/include/pipewire-0.3 -I/usr/include/spa-0.2'
 	pipewire_cflags=''
     fi
-    pipewire_include_path="$(sed -e 's/^-I//' -e 's/ -I/ /g' <<<"${pipewire_include_flags}")"
+
+    # first remove /^-I/; next replace all / -I/ by ' '
+    pipewire_include_path=${pipewire_include_flags/#-I}
+    pipewire_include_path=${pipewire_include_path// -I/ }
 
     check_include spa/support/plugin.h "$pipewire_include_path"
     if [[ $have_spa_support_plugin_h = yes ]]; then
@@ -936,10 +944,14 @@ if [[ $use_pipewire != no ]]; then
 		pipewire_libname_flags='-lpipewire-0.3'
 		pipewire_ldflags=''
 	    fi
-	    pipewire_ldpath="$(sed -e 's/^-L//' -e 's/ -L/ /g' <<<"${pipewire_ldpath_flags}")"
+
+	    # first remove /^-L/; next replace all / -L/ by ' '
+	    pipewire_ldpath=${pipewire_ldpath_flags/#-L}
+	    pipewire_ldpath=${pipewire_ldpath// -L/ }
+
 	    pipewire_libname="${pipewire_libname_flags#*-l}"
 
-            check_libs "${pipewire_libname}" "" "${pipewire_ldpath}" "" "${pipewire_ldflags}" <<EOF
+            if check_libs "${pipewire_libname}" "" "${pipewire_ldpath}" "" "${pipewire_ldflags}" <<EOF
 #include <pipewire/pipewire.h>
 int main(int argc, char **argv) {
     pw_init(0, NULL);
@@ -947,7 +959,7 @@ int main(int argc, char **argv) {
     return 0;
 }
 EOF
-            if [[ $? -eq 0 ]]; then
+            then
 		use_pipewire=yes
             fi
 	fi
@@ -959,7 +971,7 @@ fi
 if [[ $use_pulse != no ]]; then
     remember_use pulse
     check_include pulse/simple.h
-    use_pulse="$have_pulse_simple_h"
+    use_pulse=$have_pulse_simple_h
     recheck_use pulse
 fi
 
@@ -1007,7 +1019,7 @@ if [[ $use_sdl != no ]]; then
         else
             sdl2_lib_path="/usr/lib /usr/local/lib /opt/local/lib /opt/homebrew/lib"
         fi
-        check_libs SDL2 "" "$sdl2_lib_path" <<EOF
+        if check_libs SDL2 "" "$sdl2_lib_path" <<EOF
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
 int main(int argc, char **argv) {
@@ -1015,7 +1027,7 @@ int main(int argc, char **argv) {
     return 0;
 }
 EOF
-        if [[ $? -eq 0 ]]; then
+        then
             use_sdl=yes
         fi
     fi
@@ -1040,13 +1052,14 @@ EOF
     else
 	echo "yes"
 	# LF/CRLF conversion should only happen on Windows and setmode() should be available to fix it
-	if cc_check "checking for setmode() in fcntl.h" have_setmode <<EOF; then
+	if cc_check "checking for setmode() in fcntl.h" have_setmode <<EOF
 #include <fcntl.h>
 #include <unistd.h>
 int main(int argc, char **argv) {
     return setmode(STDOUT_FILENO, O_BINARY);
 }
 EOF
+	then
             have_setmode=yes
 	else
 	    have_setmode=no
@@ -1067,12 +1080,12 @@ if [[ $use_i18n != no ]]; then
     have_xgettext=yes
     for i in xgettext msgmerge msgfmt msgen; do
         if ! command -v $i >/dev/null; then
-            test "$have_xgettext" = "yes" && echo "not ok"
+            [[ $have_xgettext = yes ]] && echo "not ok"
             have_xgettext=no
             echo "$i is missing"
         fi
     done
-    test "$have_xgettext" = "yes" && echo "ok"
+    [[ $have_xgettext = yes ]] && echo "ok"
 
     use_i18n=no
     if [[ $have_locale_h = "yes" ]] && [[ $have_libintl_h = "yes" ]]; then
@@ -1085,7 +1098,7 @@ if [[ $use_i18n != no ]]; then
             EXTRA_I18NFLAGS="$EXTRA_I18NFLAGS -I$include_libintl_h_path"
         fi
 
-        check_libs intl "" "" "" "$EXTRA_I18NFLAGS" <<EOF
+        if check_libs intl "" "" "" "$EXTRA_I18NFLAGS" <<EOF
 #include <libintl.h>
 int main(int argc, char **argv)
 {
@@ -1095,9 +1108,9 @@ int main(int argc, char **argv)
     return 0;
 }
 EOF
-        if [[ $? -eq 0 ]]; then
+        then
             use_i18n=yes
-            if [[ $libintl_flags != "" ]]; then
+            if [[ $libintl_flags ]]; then
                 append_nodupe LDFLAGS "$libintl_flags"
             fi
         fi
@@ -1356,21 +1369,23 @@ libaudio_flags
 libpipewire_0_3_flags
 libSDL2_flags
 __EOF__
-    echo plugout_alsa := $use_alsa
-    echo plugout_devdsp := $use_devdsp
-    echo plugout_dsound := $use_dsound
-    echo plugout_iodumper := $use_iodumper
-    echo plugout_midi := $use_midi
-    echo plugout_altmidi := $use_altmidi
-    echo plugout_nas := $use_nas
-    echo plugout_null := $use_null
-    echo plugout_pipewire := $use_pipewire
-    echo plugout_pulse := $use_pulse
-    echo plugout_sdl := $use_sdl
-    echo plugout_stdout := $use_stdout
-    echo plugout_vgm := $use_vgm
-    echo plugout_wav := $use_wav
-    echo configured := yes
+    cat <<EOF
+plugout_alsa := $use_alsa
+plugout_devdsp := $use_devdsp
+plugout_dsound := $use_dsound
+plugout_iodumper := $use_iodumper
+plugout_midi := $use_midi
+plugout_altmidi := $use_altmidi
+plugout_nas := $use_nas
+plugout_null := $use_null
+plugout_pipewire := $use_pipewire
+plugout_pulse := $use_pulse
+plugout_sdl := $use_sdl
+plugout_stdout := $use_stdout
+plugout_vgm := $use_vgm
+plugout_wav := $use_wav
+configured := yes
+EOF
 ) > config.mk
 
 (
@@ -1419,4 +1434,4 @@ fi
 ## end
 
 rm -rf "$TEMPDIR"
-test -s $ERRORLOG || rm $ERRORLOG
+[[ -s $ERRORLOG ]] || rm $ERRORLOG
