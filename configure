@@ -577,7 +577,7 @@ Output Plugins:
   --disable-null         omit NULL soound output plugin
   --disable-pipewire     omit PipeWire sound output plugin
   --disable-pulse        omit PulseAudio sound output plugin
-  --disable-sdl          omit SDL sound output plugin
+  --disable-sdl          omit SDL2 sound output plugin
   --disable-stdout       omit stdout file writer plugin
   --disable-vgm          omit VGM file writer plugin
   --disable-wav          omit WAV file writer plugin

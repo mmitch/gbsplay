@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: 0.0.4\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-26 01:14+0100\n"
-"PO-Revision-Date: 2026-10-26 01:23+0100\n"
+"PO-Revision-Date: 2026-12-20 09:30+0100\n"
 "Last-Translator: Christian Garbs <mitch@cgarbs.de>\n"
 "Language-Team: none\n"
 "Language: de\n"
@@ -145,8 +145,8 @@ msgid "Could not find visual\n"
 msgstr "Konnte kein XCB-Visual finden\n"
 
 #, c-format
-msgid "Could not init SDL: %s\n"
-msgstr "Konnte SDL nicht initialisieren: %s\n"
+msgid "Could not init SDL2: %s\n"
+msgstr "Konnte SDL2 nicht initialisieren: %s\n"
 
 #, c-format
 msgid "Could not open %s: %s\n"
@@ -177,8 +177,8 @@ msgid "Could not open ROM template: %s"
 msgstr "Kommte ROM-Template nicht öffnen: %s"
 
 #, c-format
-msgid "Could not open SDL audio device: %s\n"
-msgstr "Konnte SDL-Audiogerät nicht öffnen: %s\n"
+msgid "Could not open SDL2 audio device: %s\n"
+msgstr "Konnte SDL2-Audiogerät nicht öffnen: %s\n"
 
 #, c-format
 msgid "Could not open output file: %s"
@@ -201,8 +201,8 @@ msgid "Could not stat %s: %s\n"
 msgstr "Konnte Dateiattribute von %s nicht ermitteln: %s\n"
 
 #, c-format
-msgid "Could not write SDL audio data: %s\n"
-msgstr "Konnte SDL-Audiodaten nicht schreiben: %s\n"
+msgid "Could not write SDL2 audio data: %s\n"
+msgstr "Konnte SDL2-Audiodaten nicht schreiben: %s\n"
 
 #, c-format
 msgid "Default subsong %d is out of range [1..%d].\n"

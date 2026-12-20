@@ -38,7 +38,7 @@ static long sdl_open(struct plugout_cfg *actual, long *buffer_bytes, const struc
 	SDL_AudioSpec desired;
 
 	if (SDL_Init(SDL_INIT_AUDIO) != 0) {
-		fprintf(stderr, _("Could not init SDL: %s\n"), SDL_GetError());
+		fprintf(stderr, _("Could not init SDL2: %s\n"), SDL_GetError());
 		return -1;
 	}
 
@@ -59,7 +59,7 @@ static long sdl_open(struct plugout_cfg *actual, long *buffer_bytes, const struc
 
 	device = SDL_OpenAudioDevice(NULL, PLAYBACK_MODE, &desired, &obtained, SDL_FLAGS);
 	if (device == 0) {
-		fprintf(stderr, _("Could not open SDL audio device: %s\n"), SDL_GetError());
+		fprintf(stderr, _("Could not open SDL2 audio device: %s\n"), SDL_GetError());
 		return -1;
 	}
 
@@ -80,7 +80,7 @@ static ssize_t sdl_write(const void *buf, size_t count)
 		nanosleep(&interval, NULL);
 	}
 	if (SDL_QueueAudio(device, buf, count) != 0) {
-		fprintf(stderr, _("Could not write SDL audio data: %s\n"), SDL_GetError());
+		fprintf(stderr, _("Could not write SDL2 audio data: %s\n"), SDL_GetError());
 		return -1;
 	}
 	return count;
@@ -93,7 +93,7 @@ static void sdl_close()
 
 const struct output_plugin plugout_sdl = {
 	.name = "sdl",
-	.description = "SDL sound driver",
+	.description = "SDL2 sound driver",
 	.open = sdl_open,
 	.write = sdl_write,
 	.close = sdl_close,
