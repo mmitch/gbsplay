@@ -583,6 +583,7 @@ Output Plugins:
   --disable-pipewire     omit PipeWire sound output plugin
   --disable-pulse        omit PulseAudio sound output plugin
   --disable-sdl          omit SDL2 sound output plugin
+  --disable-sdl3         omit SDL3 sound output plugin
   --disable-stdout       omit stdout file writer plugin
   --disable-vgm          omit VGM file writer plugin
   --disable-wav          omit WAV file writer plugin
@@ -614,6 +615,7 @@ OPTS="${OPTS} use_null"
 OPTS="${OPTS} use_pipewire"
 OPTS="${OPTS} use_pulse"
 OPTS="${OPTS} use_sdl"
+OPTS="${OPTS} use_sdl3"
 OPTS="${OPTS} use_sharedlibgbs"
 OPTS="${OPTS} use_stdout"
 OPTS="${OPTS} use_vgm"
@@ -1035,6 +1037,47 @@ EOF
     recheck_use sdl
 fi
 
+if [ "$use_sdl3" != no ]; then
+    remember_use sdl3
+
+    if command -v pkg-config >/dev/null && pkg-config sdl3; then
+	sdl3_have_pkg_config=yes
+    else
+	sdl3_have_pkg_config=no
+    fi
+
+    if [ "$sdl3_have_pkg_config" = yes ]; then
+	sdl3_include_path="$(pkg-config --cflags-only-I sdl3 | sed -e 's/^-I//' -e 's/ -I/ /g')"
+	sdl3_lib_path="$(pkg-config --libs-only-L sdl3 | sed -e 's/^-L//' -e 's/ -L/ /g')"
+	sdl3_cflags="$(pkg-config --cflags-only-other sdl3)"
+    else
+	sdl3_include_path='/usr/include /usr/local/include /opt/local/include /opt/homebrew/include'
+        sdl3_lib_path='/usr/lib /usr/local/lib /opt/local/lib /opt/homebrew/lib'
+	sdl3_cflags=''
+    fi
+    
+    check_include SDL_main.h "$sdl3_include_path" "#define SDL_MAIN_HANDLED"
+    if [ "$have_SDL_main_h" = yes ]; then
+	append_nodupe CFLAGS "$sdl3_cflags"
+        if [ "$include_SDL_main_h_path" != ' ' ]; then
+            append_nodupe CFLAGS "-I$include_SDL_main_h_path"
+        fi
+        check_libs SDL3 "" "$sdl3_lib_path" <<EOF
+#define SDL_MAIN_HANDLED
+#include <SDL3/SDL.h>
+int main(int argc, char **argv) {
+    SDL_Init(0);
+    return 0;
+}
+EOF
+        if [ "$?" -eq 0 ]; then
+            use_sdl3=yes
+        fi
+    fi
+
+    recheck_use sdl3
+fi
+
 # plugout_stdout produces garbage if stdout writes in text mode and converts LF to CRLF
 if [[ $use_stdout != no ]]; then
     remember_use stdout
@@ -1368,6 +1411,7 @@ windows_libprefix
 libaudio_flags
 libpipewire_0_3_flags
 libSDL2_flags
+libSDL3_flags
 __EOF__
     cat <<EOF
 plugout_alsa := $use_alsa
@@ -1381,6 +1425,7 @@ plugout_null := $use_null
 plugout_pipewire := $use_pipewire
 plugout_pulse := $use_pulse
 plugout_sdl := $use_sdl
+plugout_sdl3 := $use_sdl3
 plugout_stdout := $use_stdout
 plugout_vgm := $use_vgm
 plugout_wav := $use_wav
@@ -1406,6 +1451,7 @@ EOF
     plugout_x PULSE
     plugout_x STDOUT
     plugout_x SDL
+    plugout_x SDL3
     plugout_x VGM
     plugout_x WAV
     use_x I18N
