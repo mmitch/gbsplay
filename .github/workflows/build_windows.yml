@@ -27,13 +27,13 @@ jobs:
             shell: msys2 {0}
           - type: MINGW64
             msystem: true
-            packages: mingw-w64-x86_64-toolchain mingw-w64-x86_64-SDL2
-            plugouts: dsound sdl
+            packages: mingw-w64-x86_64-toolchain
+            plugouts: dsound
             shell: msys2 {0}
           - type: MINGW32
             msystem: true
-            packages: mingw-w64-i686-toolchain mingw-w64-i686-SDL2
-            plugouts: dsound sdl
+            packages: mingw-w64-i686-toolchain
+            plugouts: dsound
             shell: msys2 {0}
           - type: CYGWIN
             cygwin: true
