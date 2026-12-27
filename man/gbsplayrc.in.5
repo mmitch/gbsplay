@@ -102,6 +102,23 @@ play subsongs in random order where every subsong is played only once
 .B Plugin
 The name of an output plugin.
 Run `\fIgbsplay\ \-o\ list\fP' to get a list of all available output plugins.
+.TP
+.B Stereo separation
+A fractional value ranging from 1.0 (inclusive) to -1.0 (inclusive) selecting the stereo separation:
+.RS
+.IP \fB1\fP
+Default stereo mapping:
+Output the left channel to the left and the right channel to the right.
+.IP \fB0\fP
+Mono mapping:
+Output the average value from both Left and right channel to both channels.
+.IP \fB-1\fP
+Inverted stereo mapping:
+Output the left channel to the right and the right channel to the left.
+.IP \fBfractional\ values\fP
+Fractional values give results inbetween the named mappings above.
+For example -0.5 gives a somewhat reduced stereo width with left and right channels inverted.
+.RE
 .SH "OPTIONS"
 .TP
 .BR endian " = " \fIEndian\fP
@@ -144,6 +161,9 @@ will be delayed.
 Set the silence timeout in seconds.
 When a subsong contains silence for the given time,
 the player will skip to the next subsong.
+.TP
+.BR stereo_separation " = " \fStereo separation\fP
+Set the desired stereo separation (default: 1).
 .TP
 .BR subsong_gap " = " \fIInteger\fP
 Set the subsong gap in seconds.

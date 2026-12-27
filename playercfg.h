@@ -39,6 +39,7 @@ struct player_cfg {
 	const char *sound_name;
 	long subsong_gap;
 	long subsong_timeout;
+	double stereo_separation;
 	long verbosity;
 
 	// prepend with 'requested_' to signal possible override in struct plugout_cfg

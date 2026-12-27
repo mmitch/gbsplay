@@ -47,6 +47,7 @@ struct player_cfg cfg = {
 	.requested_rate = 44100,
 	.silence_timeout = 2,
 	.sound_name = default_sound_name,
+	.stereo_separation = 1,
 	.subsong_gap = 2,
 	.subsong_timeout = 2*60,
 	.verbosity = 3,
@@ -54,6 +55,7 @@ struct player_cfg cfg = {
 
 /* forward declarations needed by configuration directives */
 static void cfg_bool_as_int(void* const ptr);
+static void cfg_double(void* const ptr);
 static void cfg_endian(void* const ptr);
 static void cfg_long(void* const ptr);
 static void cfg_loop_mode(void* const ptr);
@@ -74,6 +76,7 @@ static const struct cfg_option options[] = {
 	{ "rate", &cfg.requested_rate, cfg_long },
 	{ "refresh_delay", &cfg.refresh_delay, cfg_long },
 	{ "silence_timeout", &cfg.silence_timeout, cfg_long },
+	{ "stereo_separation", &cfg.stereo_separation, cfg_double },
 	{ "subsong_gap", &cfg.subsong_gap, cfg_long },
 	{ "subsong_timeout", &cfg.subsong_timeout, cfg_long },
 	{ "verbosity", &cfg.verbosity, cfg_long },
@@ -296,6 +299,48 @@ static void cfg_string_until_newline(void* const ptr)
 	nextstate = 1;
 }
 
+static void cfg_double(void* const ptr)
+{
+	char num[20];
+	unsigned long n = 0;
+
+	if (!isdigit(c) && c != '-') {
+		err_expect("[0-9-]");
+		return;
+	}
+
+	// optional negative sign
+	if (c == '-') {
+		num[n++] = c;
+		c = nextchar();
+	}
+
+	// non-optional integer part
+	do {
+		num[n++] = c;
+		c = nextchar();
+	} while (isdigit(c) && n < (sizeof(num) - 1));
+
+	// optional decimal comma is point
+	if (c == '.' && n < (sizeof(num) - 1)) {
+		num[n++] = c;
+		c = nextchar();
+
+		// optional fractional digits
+		do {
+			num[n++] = c;
+			c = nextchar();
+		} while (isdigit(c) && n < (sizeof(num) - 1));
+	}
+
+	num[n] = 0;
+
+	*((double*)ptr) = atof(num);
+
+	state = 0;
+	nextstate = 1;
+}
+
 static void cfg_long(void* const ptr)
 {
 	char num[20];
@@ -455,19 +500,20 @@ struct player_cfg initial_cfg;
 #define ASSERT_STRUCT_STRING_EQUAL(field, a, b) ASSERT_STRING_EQUAL(#field, (a).field, (b).field)
 
 #define ASSERT_CFG_EQUAL(actual, expected) do { \
-		ASSERT_STRUCT_EQUAL("%ld", fadeout,          actual, expected); \
-		ASSERT_STRUCT_EQUAL("%d",  loop_mode,        actual, expected); \
-		ASSERT_STRUCT_EQUAL("%d",  play_mode,        actual, expected); \
-		ASSERT_STRUCT_EQUAL("%ld", refresh_delay,    actual, expected); \
-		ASSERT_STRUCT_EQUAL("%d",  requested_endian, actual, expected); \
-		ASSERT_STRUCT_EQUAL("%ld", requested_rate,   actual, expected); \
-		ASSERT_STRUCT_EQUAL("%ld", silence_timeout,  actual, expected); \
-		ASSERT_STRUCT_EQUAL("%ld", subsong_gap,      actual, expected); \
-		ASSERT_STRUCT_EQUAL("%ld", subsong_timeout,  actual, expected); \
-		ASSERT_STRUCT_EQUAL("%ld", verbosity,        actual, expected); \
-		ASSERT_STRUCT_STRING_EQUAL(filter_type,      actual, expected); \
-		ASSERT_STRUCT_STRING_EQUAL(output_filename,  actual, expected); \
-		ASSERT_STRUCT_STRING_EQUAL(sound_name,       actual, expected); \
+		ASSERT_STRUCT_EQUAL("%ld", fadeout,            actual, expected); \
+		ASSERT_STRUCT_EQUAL("%d",  loop_mode,          actual, expected); \
+		ASSERT_STRUCT_EQUAL("%d",  play_mode,          actual, expected); \
+		ASSERT_STRUCT_EQUAL("%ld", refresh_delay,      actual, expected); \
+		ASSERT_STRUCT_EQUAL("%d",  requested_endian,   actual, expected); \
+		ASSERT_STRUCT_EQUAL("%ld", requested_rate,     actual, expected); \
+		ASSERT_STRUCT_EQUAL("%ld", silence_timeout,    actual, expected); \
+		ASSERT_STRUCT_EQUAL("%lf", stereo_separation,  actual, expected); \
+		ASSERT_STRUCT_EQUAL("%ld", subsong_gap,        actual, expected); \
+		ASSERT_STRUCT_EQUAL("%ld", subsong_timeout,    actual, expected); \
+		ASSERT_STRUCT_EQUAL("%ld", verbosity,          actual, expected); \
+		ASSERT_STRUCT_STRING_EQUAL(filter_type,        actual, expected); \
+		ASSERT_STRUCT_STRING_EQUAL(output_filename,    actual, expected); \
+		ASSERT_STRUCT_STRING_EQUAL(sound_name,         actual, expected); \
 } while(0)
 
 test void save_initial_cfg() {
@@ -511,18 +557,19 @@ test void delete_test_gbsplayrc() {
 /************************* tests ************************/
 
 test void test_parse_check_defaults() {
-	ASSERT_EQUAL("fadeout %ld",            cfg.fadeout,          3L);
-	ASSERT_EQUAL("loop_mode %d",           cfg.loop_mode,        LOOP_OFF);
-	ASSERT_EQUAL("play_mode %d",           cfg.play_mode,        PLAY_MODE_LINEAR);
-	ASSERT_EQUAL("rate %ld",               cfg.requested_rate,   44100L);
-	ASSERT_EQUAL("refresh_delay %ld",      cfg.refresh_delay,    33L);
-	ASSERT_EQUAL("requested_endian %d",    cfg.requested_endian, PLUGOUT_ENDIAN_AUTOSELECT);
-	ASSERT_EQUAL("silence_timeout %ld",    cfg.silence_timeout,  2L);
-	ASSERT_EQUAL("subsong_gap %ld",        cfg.subsong_gap,      2L);
-	ASSERT_EQUAL("subsong_timeout %ld",    cfg.subsong_timeout,  120L);
-	ASSERT_EQUAL("verbosity %ld",          cfg.verbosity,        3L);
-	ASSERT_STRING_EQUAL("filter_type",     cfg.filter_type,      CFG_FILTER_DMG);
-	ASSERT_STRING_EQUAL("output_filename", cfg.output_filename,  "gbsplay-%s.%e");
+	ASSERT_EQUAL("fadeout %ld",             cfg.fadeout,            3L);
+	ASSERT_EQUAL("loop_mode %d",            cfg.loop_mode,          LOOP_OFF);
+	ASSERT_EQUAL("play_mode %d",            cfg.play_mode,          PLAY_MODE_LINEAR);
+	ASSERT_EQUAL("rate %ld",                cfg.requested_rate,     44100L);
+	ASSERT_EQUAL("refresh_delay %ld",       cfg.refresh_delay,      33L);
+	ASSERT_EQUAL("requested_endian %d",     cfg.requested_endian,   PLUGOUT_ENDIAN_AUTOSELECT);
+	ASSERT_EQUAL("silence_timeout %ld",     cfg.silence_timeout,    2L);
+	ASSERT_EQUAL("stereo_separation %lf",   cfg.stereo_separation,  1.0);
+	ASSERT_EQUAL("subsong_gap %ld",         cfg.subsong_gap,        2L);
+	ASSERT_EQUAL("subsong_timeout %ld",     cfg.subsong_timeout,    120L);
+	ASSERT_EQUAL("verbosity %ld",           cfg.verbosity,          3L);
+	ASSERT_STRING_EQUAL("filter_type",      cfg.filter_type,        CFG_FILTER_DMG);
+	ASSERT_STRING_EQUAL("output_filename",  cfg.output_filename,    "gbsplay-%s.%e");
 	// "sound_name" depends on compile options and configure defaults, skip it
 }
 TEST(test_parse_check_defaults);
@@ -559,7 +606,7 @@ TEST(test_parse_empty_configuration);
 test void test_parse_complete_configuration() {
 	// given
 	restore_initial_cfg();
-	write_test_gbsplayrc_n(13,
+	write_test_gbsplayrc_n(14,
 			       "endian=little",
 			       "fadeout=0",
 			       "filter_type=cgb",
@@ -570,6 +617,7 @@ test void test_parse_complete_configuration() {
 			       "rate=12345",
 			       "refresh_delay=987",
 			       "silence_timeout=19",
+			       "stereo_separation=-1",
 			       "subsong_gap=23",
 			       "subsong_timeout=42",
 			       "verbosity=5");
@@ -578,19 +626,20 @@ test void test_parse_complete_configuration() {
 	cfg_parse(TEST_GBSPLAYRC);
 
 	// then
-	ASSERT_EQUAL("fadeout %ld",            cfg.fadeout,          0L);
-	ASSERT_EQUAL("loop_mode %d",           cfg.loop_mode,        LOOP_RANGE);
-	ASSERT_EQUAL("play_mode %d",           cfg.play_mode,        PLAY_MODE_SHUFFLE);
-	ASSERT_EQUAL("refresh_delay %ld",      cfg.refresh_delay,    987L);
-	ASSERT_EQUAL("requested_endian %d",    cfg.requested_endian, PLUGOUT_ENDIAN_LITTLE);
-	ASSERT_EQUAL("rate %ld",               cfg.requested_rate,   12345L);
-	ASSERT_EQUAL("silence_timeout %ld",    cfg.silence_timeout,  19L);
-	ASSERT_EQUAL("subsong_gap %ld",        cfg.subsong_gap,      23L);
-	ASSERT_EQUAL("subsong_timeout %ld",    cfg.subsong_timeout,  42L);
-	ASSERT_EQUAL("verbosity %ld",          cfg.verbosity,        5L);
-	ASSERT_STRING_EQUAL("filter_type",     cfg.filter_type,      CFG_FILTER_CGB);
-	ASSERT_STRING_EQUAL("output_filename", cfg.output_filename, "gbs-%D.%s");
-	ASSERT_STRING_EQUAL("sound_name",      cfg.sound_name,       "altmidi");
+	ASSERT_EQUAL("fadeout %ld",             cfg.fadeout,           0L);
+	ASSERT_EQUAL("loop_mode %d",            cfg.loop_mode,         LOOP_RANGE);
+	ASSERT_EQUAL("play_mode %d",            cfg.play_mode,         PLAY_MODE_SHUFFLE);
+	ASSERT_EQUAL("refresh_delay %ld",       cfg.refresh_delay,     987L);
+	ASSERT_EQUAL("requested_endian %d",     cfg.requested_endian,  PLUGOUT_ENDIAN_LITTLE);
+	ASSERT_EQUAL("rate %ld",                cfg.requested_rate,    12345L);
+	ASSERT_EQUAL("silence_timeout %ld",     cfg.silence_timeout,   19L);
+	ASSERT_EQUAL("stereo_separation %lf",   cfg.stereo_separation, -1.0);
+	ASSERT_EQUAL("subsong_gap %ld",         cfg.subsong_gap,       23L);
+	ASSERT_EQUAL("subsong_timeout %ld",     cfg.subsong_timeout,   42L);
+	ASSERT_EQUAL("verbosity %ld",           cfg.verbosity,         5L);
+	ASSERT_STRING_EQUAL("filter_type",      cfg.filter_type,       CFG_FILTER_CGB);
+	ASSERT_STRING_EQUAL("output_filename",  cfg.output_filename,   "gbs-%D.%s");
+	ASSERT_STRING_EQUAL("sound_name",       cfg.sound_name,        "altmidi");
 }
 TEST(test_parse_complete_configuration);
 
@@ -858,6 +907,19 @@ test void test_invalid_play_mode() { // old setting is kept, warning in stderr
 	ASSERT_EQUAL("play_mode %d", cfg.play_mode, PLAY_MODE_SHUFFLE);
 }
 TEST(test_invalid_play_mode);
+
+test void test_stereo_separation_fraction() {
+	// given
+	write_test_gbsplayrc("stereo_separation=-0.5");
+	cfg.stereo_separation = 1;
+
+	// when
+	cfg_parse(TEST_GBSPLAYRC);
+
+	// then
+	ASSERT_EQUAL("stereo_separation %lf", cfg.stereo_separation, -0.5);
+}
+TEST(test_stereo_separation_fraction);
 
 TEST(delete_test_gbsplayrc); // cleanup
 TEST_EOF;

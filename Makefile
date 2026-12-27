@@ -106,12 +106,12 @@ objs_libgbspic     := gbcpu.lo gbhw.lo gblfsr.lo mapper.lo gbs.lo crc32.lo
 objs_libgbs        := gbcpu.o  gbhw.o  gblfsr.o  mapper.o  gbs.o  crc32.o
 objs_gbs2gb        := gbs2gb.o
 objs_gbsinfo       := gbsinfo.o
-objs_gbsplay       := gbsplay.o  util.o plugout.o player.o cfgparser.o
-objs_xgbsplay      := xgbsplay.o util.o plugout.o player.o cfgparser.o
+objs_gbsplay       := gbsplay.o  util.o plugout.o player.o cfgparser.o stereo.o
+objs_xgbsplay      := xgbsplay.o util.o plugout.o player.o cfgparser.o stereo.o
 objs_test_gbs      := test_gbs.o
 objs_gen_impulse_h := gen_impulse_h.ho impulsegen.ho
 
-tests              := util.test impulsegen.test gblfsr.test cfgparser.test filewriter.test
+tests              := util.test impulsegen.test gblfsr.test cfgparser.test filewriter.test stereo.test
 
 # terminal handling
 ifeq ($(windows_libprefix),lib)

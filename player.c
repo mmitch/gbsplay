@@ -15,6 +15,7 @@
 #include <strings.h>
 
 #include "common.h"
+#include "stereo.h"
 #include "util.h"
 #include "cfgparser.h"
 #include "libgbs.h"
@@ -70,6 +71,8 @@ static struct gbs_output_buffer buf = {
 
 static struct timespec pause_wait_time;
 
+static apply_stereo_mode_fn stereo_handler = stereo_default;
+
 static void swap_endian(struct gbs_output_buffer *buf)
 {
 	unsigned long i;
@@ -90,13 +93,17 @@ static void iocallback(struct gbs *gbs, cycles_t cycles, uint32_t addr, uint8_t 
 
 static void callback(struct gbs *gbs, struct gbs_output_buffer *buf, void *priv)
 {
+	size_t count = buf->pos * 2 * sizeof(int16_t);
+
 	UNUSED(gbs);
 	UNUSED(priv);
+
+	stereo_handler(buf->data, count);
 
 	if (actual.endian != PLUGOUT_ENDIAN_NATIVE) {
 		swap_endian(buf);
 	}
-	sound_write(buf->data, buf->pos*2*sizeof(int16_t));
+	sound_write(buf->data, count);
 	buf->pos = 0;
 }
 
@@ -378,6 +385,7 @@ static void usage(long exitcode)
 		  "  -q        reduce verbosity\n"
 		  "  -r        set samplerate (%ldHz)\n"
 		  "  -R        set refresh delay (%ld milliseconds)\n"
+		  "  -s        set stereo separation (%lf)\n"
 		  "  -t        set subsong timeout (%ld seconds)\n"
 		  "  -T        set silence timeout (%ld seconds)\n"
 		  "  -v        increase verbosity\n"
@@ -395,6 +403,7 @@ static void usage(long exitcode)
 		cfg.output_filename,
 		cfg.requested_rate,
 		cfg.refresh_delay,
+		cfg.stereo_separation,
 		cfg.subsong_timeout,
 		cfg.silence_timeout);
 	exit(exitcode);
@@ -404,7 +413,7 @@ static void parseopts(int *argc, char ***argv)
 {
 	long res;
 	myname = filename_only(*argv[0]);
-	while ((res = getopt(*argc, *argv, "1234c:E:f:g:hH:lLo:O:qr:R:t:T:vVzZ")) != -1) {
+	while ((res = getopt(*argc, *argv, "1234c:E:f:g:hH:lLo:O:qr:R:s:t:T:vVzZ")) != -1) {
 		switch (res) {
 		default:
 			usage(1);
@@ -463,6 +472,11 @@ static void parseopts(int *argc, char ***argv)
 		case 'R':
 			sscanf(optarg, "%ld", &cfg.refresh_delay);
 			break;
+		case 's':
+			// NOTE: as distinguished from the cfgfile parsing,
+			// scanf() here is locale aware ("-s 0,1" vs. "-s 0,5")
+			sscanf(optarg, "%lf", &cfg.stereo_separation);
+			break;
 		case 't':
 			sscanf(optarg, "%ld", &cfg.subsong_timeout);
 			break;
@@ -517,6 +531,13 @@ static void select_plugin(void)
 	}
 }
 
+static void setup_stereo(void) {
+	stereo_handler = setup_stereo_mode(cfg.stereo_separation);
+	if (stereo_handler == NULL) {
+		exit(1);
+	}
+}
+
 static enum gbs_filter_type parse_filter(const char *filter_name) {
 	for (const struct filter_map *filter = FILTERS; filter->name != NULL; filter++) {
 		if (strcasecmp(filter_name, filter->name) == 0) {
@@ -544,7 +565,8 @@ struct gbs *common_init(int argc, char **argv)
 	cfg_parse(SYSCONF_PREFIX "/gbsplayrc");
 	cfg_parse((const char*)usercfg);
 	free(usercfg);
-	parseopts(&argc, &argv);
+        parseopts(&argc, &argv);
+	setup_stereo ();
 	select_plugin();
 
 	if (argc < 1) {

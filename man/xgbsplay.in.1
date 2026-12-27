@@ -92,6 +92,33 @@ Larger values will lower CPU usage, but things as subsong changes,
 fadeouts and reactions to XEvents will be delayed.
 Default value is 33 milliseconds.
 .TP
+.BI -s " stereo\-separation"
+Set the stereo separation to \fIstereo\-separation\fP.
+Valid values range from 1.0 (inclusive) to -1.0 (inclusive):
+.RS
+.TP
+.B 1
+Default stereo mapping:
+Output the left channel to the left and the right channel to the right.
+.TP
+.B 0
+Mono mapping:
+Output the average value from both Left and right channel to both channels.
+.TP
+.B -1
+Inverted stereo mapping:
+Output the left channel to the right and the right channel to the left.
+.TP
+.B fractional values
+Fractional values give results inbetween the named mappings above.
+For example -0.5 gives a somewhat reduced stereo width with left and right channels inverted.
+.P
+Default value is 1.
+.P
+Note that depending on compilation flags a fractional value could be parsed locale-aware,
+so you might need to use a comma instead of a decimal point.
+.RE
+.TP
 .BI -t " subsong\-timeout"
 Set subsong timeout to \fIsubsong\-timeout\fP seconds.
 When a subsong has been played for the given time,
