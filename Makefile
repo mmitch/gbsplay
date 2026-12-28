@@ -85,6 +85,8 @@ GBSPLAYLDFLAGS :=
 # Additional ldflags for the xgbsplay executable
 XGBSPLAYLDFLAGS := -lxcb -lxcb-icccm -lcairo
 
+LIB_WHITELIST := libgbs_whitelist.txt
+
 EXTRA_CLEAN :=
 
 export Q VERBOSE CC HOSTCC BUILDCC GBSCFLAGS GBSLDFLAGS
@@ -222,10 +224,10 @@ endif
 GBSLDFLAGS += -L. -lgbs
 objs += $(objs_libgbspic)
 
-libgbs.so.1.ver: libgbs_whitelist.txt gen_linkercfg.sh
+libgbs.so.1.ver: $(LIB_WHITELIST) gen_linkercfg.sh
 	./gen_linkercfg.sh libgbs_whitelist.txt $@ ver
 
-libgbs.def: libgbs_whitelist.txt gen_linkercfg.sh
+libgbs.def: $(LIB_WHITELIST) gen_linkercfg.sh
 	./gen_linkercfg.sh libgbs_whitelist.txt $@ def
 
 ifeq ($(windows_build),yes)
@@ -474,6 +476,7 @@ dist:	distclean
 	install -m 644 Makefile ./$(DISTDIR)/
 	install -m 644 *.c ./$(DISTDIR)/
 	install -m 644 *.h ./$(DISTDIR)/
+	install -m 644 $(LIB_WHITELIST) ./$(DISTDIR)/
 	install -d ./$(DISTDIR)/man
 	install -m 644 man/*.in.? ./$(DISTDIR)/man
 	install -m 644 $(docs) $(docs-dist) ./$(DISTDIR)/

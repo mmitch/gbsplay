@@ -2,6 +2,15 @@
 gbsplay HISTORY
 
 
+2027/xx/xx  -  unreleased
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Bugfixes:
+
+- build process:
+  - include libgbs_whitelist.txt in tarball
+
+
 2026/11/07  -  0.0.104
 ~~~~~~~~~~~~~~~~~~~~~~
 
