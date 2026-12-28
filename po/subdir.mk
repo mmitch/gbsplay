@@ -15,7 +15,7 @@ po/gbsplay.pot: $(wildcard *.[ch])
 po/po.d: po/subdir.mk
 	for i in po/*.po; do \
 	echo "$$i: po/gbsplay.pot"; \
-	echo "	msgmerge --no-location --no-wrap --no-fuzzy-matching -s -q -U \$$@ \$$< && touch \$$@"; \
+	echo "	msgmerge --no-location --no-wrap --no-fuzzy-matching -q -U \$$@ \$$< && touch \$$@"; \
 	done > $@
 
 -include po/po.d
